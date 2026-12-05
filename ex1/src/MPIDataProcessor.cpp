@@ -109,3 +109,24 @@ void MPIDataProcessor::processData( int repetitions) {
         singleStep();
     }
 }
+
+void MPIDataProcessor::exchangeMargin() {
+
+    for (int k = 0; k < N; ++k) {
+        if (splitRows) {
+            sendFirst[k] = local_data[0][3*k + 1];
+            sendLast[k]  = local_data[localRows - 1][3*k + 1];
+        } else {
+            sendFirst[k] = local_data[3*k + 1][0];
+            sendLast[k]  = local_data[3*k + 1][localCols - 1];
+        }
+    }
+
+    MPI_Sendrecv(sendFirst, N, MPI_DOUBLE, prev, /*tag*/ 0,
+                 marginsAfter, N, MPI_DOUBLE, next, /*tag*/ 0,
+                 MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+
+    MPI_Sendrecv(sendLast, N, MPI_DOUBLE, next, /*tag*/ 1,
+                 marginsBefore, N, MPI_DOUBLE, prev, /*tag*/ 1,
+                 MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+}
