@@ -2,6 +2,7 @@
 #define MPIDATAPROCESSOR_H_
 
 #include <mpi.h>
+#include <math.h>
 #include "DataProcessor.h"
 
 class MPIDataProcessor : public DataProcessor { 
@@ -10,7 +11,7 @@ private:
     int size;
     bool splitRows;
     int B, N;
-    
+
     int first_block_row;
     int local_block_rows;
     int local_rows;
@@ -23,7 +24,8 @@ private:
 
     double blockDataVector[9];
     double blockMarginVector[4];
-
+    
+    void partition(int p, int &first, int &count) const;
     void singleStep();
     void exchangeMargin();
     void Data(int localRowM, int colM);

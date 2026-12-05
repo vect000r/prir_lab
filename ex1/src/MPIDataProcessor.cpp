@@ -1,9 +1,17 @@
 #include "MPIDataProcessor.h"
 
-
 MPIDataProcessor::MPIDataProcessor() {}
 
 MPIDataProcessor::~MPIDataProcessor() {}
+
+void MPIDataProcessor::partition(int p, int &first, int &count) const {
+    int base = B / size;
+    int rem = B % size;
+    count = base + (p < rem ? 1 : 0);
+    first = p * base + std::min(p, rem);
+}
+
+
 
 void MPIDataProcessor::shareData() {
     int dims[2] = {0, 0};
