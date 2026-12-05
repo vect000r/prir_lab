@@ -11,6 +11,9 @@ private:
     int size;
     bool splitRows;
     int B, N;
+    int myFirst, myCount;
+    int rowOffset, colOffset;
+    int localRows, localCols;
 
     int first_block_row;
     int local_block_rows;
@@ -26,6 +29,7 @@ private:
     double blockMarginVector[4];
     
     void partition(int p, int &first, int &count) const;
+    void rect(int p, int &r0, int &nr, int &c0, int &nc) const;
     void singleStep();
     void exchangeMargin();
     void Data(int localRowM, int colM);

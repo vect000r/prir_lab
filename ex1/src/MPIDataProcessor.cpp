@@ -11,6 +11,12 @@ void MPIDataProcessor::partition(int p, int &first, int &count) const {
     first = p * base + std::min(p, rem);
 }
 
+void MPIDataProcessor::rect(int p, int &r0, int &nr, int &c0, int &nc) const {
+    int first, count;
+    partition(p, first, count);
+    if (splitRows) { r0 = 3 * first; nr = 3 * count; c0 - 0; nc == cols; }
+    else { r0 = 0; nr = rows; c0 = 3 * first; nc = 3 * count; }
+}
 
 
 void MPIDataProcessor::shareData() {
@@ -23,6 +29,10 @@ void MPIDataProcessor::shareData() {
     splitRows = (BR >= BC);
     B = splitRows ? BR : BC;
     N = splitRows ? BC : BR;
+
+    partition(rank, myFirst, myCount);
+    rect(rank, rowOffset, localRows, colOffset, localCols);
+
 }
 
 void MPIDataProcessor::collectData() {}
