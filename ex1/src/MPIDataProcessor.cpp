@@ -5,9 +5,41 @@
 MPIDataProcessor::MPIDataProcessor() {
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
     MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    splitRows = true;
+    B = 0;
+    N = 0;
+    myFirst = 0;
+    myCount = 0;
+    rowOffset = 0;
+    colOffset = 0;
+    localRows = 0;
+    localCols = 0;
+    prev = MPI_PROC_NULL;
+    next = MPI_PROC_NULL;
+
+    local_buffer = nullptr;
+    local_data = nullptr;
+    sendFirst = nullptr;
+    sendLast = nullptr;
+    marginsBefore = nullptr;
+    marginsAfter = nullptr;
+    send_counts = nullptr;
+    displacements = nullptr;
+    packBuf = nullptr;
 }
 
-MPIDataProcessor::~MPIDataProcessor() {}
+MPIDataProcessor::~MPIDataProcessor() {
+    delete[] local_buffer;
+    delete[] local_data;
+    delete[] sendFirst;
+    delete[] sendLast;
+    delete[] marginsBefore;
+    delete[] marginsAfter;
+    delete[] send_counts;
+    delete[] displacements;
+    delete[] packBuf;
+}
 
 void MPIDataProcessor::partition(int p, int &first, int &count) const {
     int base = B / size;
@@ -89,9 +121,8 @@ void MPIDataProcessor::collectData() {
     packBuf, send_counts, displacements, MPI_DOUBLE,
     0, MPI_COMM_WORLD);
 
-    if (rank = 0) {
-        int idx =0;
-        packBuf = new double[rows * cols];
+    if (rank == 0) {
+        int idx = 0;
         for (int p = 0; p < size; ++p) {
             int r0, nr, c0, nc;
             rect(p, r0, nr, c0, nc);
@@ -103,7 +134,7 @@ void MPIDataProcessor::collectData() {
 }
 
 void MPIDataProcessor::processData( int repetitions) {
-    if (myCount = 0) return;
+    if (myCount == 0) return;
     for (int i = 0; i < repetitions; ++i) {
         exchangeMargin();
         singleStep();
@@ -167,4 +198,22 @@ void MPIDataProcessor::singleStep() {
     for (int lr = 1; lr < localRows; lr += 3)
         for (int lc = 1; lc < localCols; lc += 3)
             expandValue(lr, lc);
+}
+
+void MPIDataProcessor::blockMargin(int lr, int lc) {
+    blockMarginVector[0] = localGet(lr - 2, lc);   // góra
+    blockMarginVector[1] = localGet(lr, lc - 2);   // lewo
+    blockMarginVector[2] = localGet(lr, lc + 2);   // prawo
+    blockMarginVector[3] = localGet(lr + 2, lc);   // dół
+}
+
+void MPIDataProcessor::expandValue(int lr, int lc) {
+    double v = local_data[lr][lc];
+
+    for (int c = -1; c < 2; ++c) {
+        local_data[lr - 1][lc + c] = v;
+        local_data[lr + 1][lc + c] = v;
+    }
+    local_data[lr][lc - 1] = v;
+    local_data[lr][lc + 1] = v;
 }
