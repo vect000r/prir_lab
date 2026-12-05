@@ -8,7 +8,9 @@ class MPIDataProcessor : public DataProcessor {
 private:
     int rank;
     int size;
-
+    bool splitRows;
+    int B, N;
+    
     int first_block_row;
     int local_block_rows;
     int local_rows;
