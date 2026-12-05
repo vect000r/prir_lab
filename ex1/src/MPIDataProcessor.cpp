@@ -1,6 +1,11 @@
 #include "MPIDataProcessor.h"
 
-MPIDataProcessor::MPIDataProcessor() {}
+#include <algorithm>
+
+MPIDataProcessor::MPIDataProcessor() {
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+}
 
 MPIDataProcessor::~MPIDataProcessor() {}
 
@@ -14,16 +19,16 @@ void MPIDataProcessor::partition(int p, int &first, int &count) const {
 void MPIDataProcessor::rect(int p, int &r0, int &nr, int &c0, int &nc) const {
     int first, count;
     partition(p, first, count);
-    if (splitRows) { r0 = 3 * first; nr = 3 * count; c0 - 0; nc == cols; }
-    else { r0 = 0; nr = rows; c0 = 3 * first; nc = 3 * count; }
+    if (splitRows) { r0 = 3 * first; nr = 3 * count; c0 = 0; nc = cols; }
+    else           { r0 = 0; nr = rows; c0 = 3 * first; nc = 3 * count; }
 }
-
 
 void MPIDataProcessor::shareData() {
     int dims[2] = {0, 0};
-    if (rank = 0) { dims[0] = rows; dims[1] = cols; }
+    if (rank == 0) { dims[0] = rows; dims[1] = cols; }
     MPI_Bcast(dims, 2, MPI_INT, 0, MPI_COMM_WORLD);
-    rows = dims[0]; cols = dims[1];
+    rows = dims[0];
+    cols = dims[1];
 
     int BR = rows / 3, BC = cols / 3;
     splitRows = (BR >= BC);
@@ -33,6 +38,50 @@ void MPIDataProcessor::shareData() {
     partition(rank, myFirst, myCount);
     rect(rank, rowOffset, localRows, colOffset, localCols);
 
+    prev = (rank > 0 && myCount > 0) ? rank - 1 : MPI_PROC_NULL;
+
+    next = MPI_PROC_NULL;
+    if (rank + 1 < size && myCount > 0) {
+        int nextFirst, nextCount;
+        partition(rank + 1, nextFirst, nextCount);
+        if (nextCount > 0)
+            next = rank + 1;
+    }
+
+    local_buffer = new double[localRows * localCols]();
+    local_data = new double *[localRows];
+    for (int r = 0; r < localRows; ++r)
+        local_data[r] = local_buffer + r * localCols;
+
+    sendFirst = new double[N]();
+    sendLast = new double[N]();
+    marginsBefore = new double[N]();
+    marginsAfter = new double[N]();
+
+    send_counts = new int[size];
+    displacements = new int[size];
+    for (int p = 0; p < size; ++p) {
+        int r0, nr, c0, nc;
+        rect(p, r0, nr, c0, nc);
+        send_counts[p] = nr * nc;
+        displacements[p] = (p == 0) ? 0 : displacements[p - 1] + send_counts[p - 1];
+    }
+
+    if (rank == 0) {
+        packBuf = new double[rows * cols];
+        int idx = 0;
+        for (int p = 0; p < size; ++p) {
+            int r0, nr, c0, nc;
+            rect(p, r0, nr, c0, nc);
+            for (int r = r0; r < r0 + nr; ++r)
+                for (int c = c0; c < c0 + nc; ++c)
+                    packBuf[idx++] = data[r][c];
+        }
+    }
+
+    MPI_Scatterv(packBuf, send_counts, displacements, MPI_DOUBLE,
+                 local_buffer, localRows * localCols, MPI_DOUBLE,
+                 0, MPI_COMM_WORLD);
 }
 
 void MPIDataProcessor::collectData() {}

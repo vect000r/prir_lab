@@ -14,6 +14,7 @@ private:
     int myFirst, myCount;
     int rowOffset, colOffset;
     int localRows, localCols;
+    int prev, next;
 
     int first_block_row;
     int local_block_rows;
@@ -22,8 +23,12 @@ private:
     double *local_buffer;
     double **local_data;
 
+    double *sendFirst, *sendLast;          
+    double *marginsBefore, *marginsAfter;  
+
     int *send_counts;
     int *displacements;
+    double *packBuf;                       
 
     double blockDataVector[9];
     double blockMarginVector[4];
