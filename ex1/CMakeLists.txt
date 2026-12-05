@@ -20,3 +20,28 @@ target_compile_options(ex1 PRIVATE
     -Wextra
     -Wpedantic
 )
+
+# Cele MPI pojawiają się dopiero, gdy istnieje src/MPIDataProcessor.cpp.
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/MPIDataProcessor.cpp)
+    find_package(MPI REQUIRED)
+
+    set(MPI_CORE_SOURCES
+        src/DataProcessor.cpp
+        src/SequentialDataProcessor.cpp
+        src/SimpleBlockProcessor.cpp
+        src/MPIDataProcessor.cpp
+    )
+
+    # Wersja z MPI (main.cpp, włączona przez MPI_ON)
+    add_executable(ex1_mpi src/main.cpp ${MPI_CORE_SOURCES})
+    target_include_directories(ex1_mpi PRIVATE include)
+    target_compile_definitions(ex1_mpi PRIVATE MPI_ON)
+    target_link_libraries(ex1_mpi PRIVATE MPI::MPI_CXX)
+    target_compile_options(ex1_mpi PRIVATE -Wall -Wextra -Wpedantic)
+
+    # Harness porównujący MPI z wersją sekwencyjną
+    add_executable(ex1_test tests/test_main.cpp ${MPI_CORE_SOURCES})
+    target_include_directories(ex1_test PRIVATE include)
+    target_link_libraries(ex1_test PRIVATE MPI::MPI_CXX)
+    target_compile_options(ex1_test PRIVATE -Wall -Wextra -Wpedantic)
+endif()
