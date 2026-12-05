@@ -39,6 +39,7 @@ private:
     void exchangeMargin();
     void Data(int localRowM, int colM);
     double localGet(int lr, int lc) const;
+    void blockData(int lr, int lc);
     void blockMargin(int localRowM, int colM);
     void expandValue(int localRowM, int colM);
 

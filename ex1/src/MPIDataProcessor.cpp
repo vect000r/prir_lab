@@ -147,3 +147,24 @@ double MPIDataProcessor::localGet(int lr, int lc) const {
         return (lc < 0) ? marginsBefore[k] : marginsAfter[k];
     }
 }
+
+void MPIDataProcessor::blockData(int lr, int lc) {
+    int idx = 0;
+    for (int r = -1; r <= 1; ++r)
+        for (int c = -1; c <= 1; ++c)
+            blockDataVector[idx++] = local_data[lr + r][lc + c];
+}
+
+
+void MPIDataProcessor::singleStep() {
+    for (int lr = 1; lr < localRows; lr += 3)
+        for (int lc = 1; lc < localCols; lc += 3) {
+            blockData(lr, lc);
+            blockMargin(lr, lc);
+            local_data[lr][lc] = blockProcessor->process(blockDataVector, blockMarginVector);
+        }
+
+    for (int lr = 1; lr < localRows; lr += 3)
+        for (int lc = 1; lc < localCols; lc += 3)
+            expandValue(lr, lc);
+}
