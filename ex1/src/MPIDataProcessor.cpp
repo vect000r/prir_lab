@@ -84,6 +84,22 @@ void MPIDataProcessor::shareData() {
                  0, MPI_COMM_WORLD);
 }
 
-void MPIDataProcessor::collectData() {}
+void MPIDataProcessor::collectData() {
+    MPI_Gatherv(local_buffer, localRows * localCols, MPI_DOUBLE,
+    packBuf, send_counts, displacements, MPI_DOUBLE,
+    0, MPI_COMM_WORLD);
+
+    if (rank = 0) {
+        int idx =0;
+        packBuf = new double[rows * cols];
+        for (int p = 0; p < size; ++p) {
+            int r0, nr, c0, nc;
+            rect(p, r0, nr, c0, nc);
+            for (int r = r0; r < r0 + nr; ++r)
+                for (int c = c0; c < c0 + nc; ++c)
+                    data[r][c] = packBuf[idx++];
+        }
+    }
+}
 
 void MPIDataProcessor::processData( int repetitions) {}
