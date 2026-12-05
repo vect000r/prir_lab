@@ -130,3 +130,20 @@ void MPIDataProcessor::exchangeMargin() {
                  marginsBefore, N, MPI_DOUBLE, prev, /*tag*/ 1,
                  MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 }
+
+double MPIDataProcessor::localGet(int lr, int lc) const {
+    int gr = rowOffset + lr;
+    int gc = colOffset + lc;
+    if (gr < 0 || gr >= rows || gc < 0 || gc >= cols)
+        return 0.0;                                   
+    if (lr >= 0 && lr < localRows && lc >= 0 && lc < localCols)
+        return local_data[lr][lc];                    
+ 
+    if (splitRows) {
+        int k = lc / 3;
+        return (lr < 0) ? marginsBefore[k] : marginsAfter[k];
+    } else {
+        int k = lr / 3;
+        return (lc < 0) ? marginsBefore[k] : marginsAfter[k];
+    }
+}

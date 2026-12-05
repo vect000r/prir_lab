@@ -38,6 +38,7 @@ private:
     void singleStep();
     void exchangeMargin();
     void Data(int localRowM, int colM);
+    double localGet(int lr, int lc) const;
     void blockMargin(int localRowM, int colM);
     void expandValue(int localRowM, int colM);
 
