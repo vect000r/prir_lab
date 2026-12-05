@@ -102,4 +102,10 @@ void MPIDataProcessor::collectData() {
     }
 }
 
-void MPIDataProcessor::processData( int repetitions) {}
+void MPIDataProcessor::processData( int repetitions) {
+    if (myCount = 0) return;
+    for (int i = 0; i < repetitions; ++i) {
+        exchangeMargin();
+        singleStep();
+    }
+}
