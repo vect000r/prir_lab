@@ -132,6 +132,20 @@ public class RobotEscapeCoordinator implements Robots {
 
 
 	private Position chooseMove(RobotState r) {
+		if (exit != null) {
+			int[][] dist = distancesFromExit();
+			int d = dist[r.pos.row()][r.pos.col()];
+			if (d != -1) {                          
+				for (Direction dir : Direction.values()) {
+					Position n = neighbor(r.pos, dir);
+					if (n != null && dist[n.row()][n.col()] == d - 1 && owner[n.row()][n.col()] == -1) {
+						return n;
+					}
+				}
+				return null;                         
+			}
+		}
+
 		Position[][] parent = new Position[rows][cols];   
 		ArrayDeque<Position> queue = new ArrayDeque<>();
 		parent[r.pos.row()][r.pos.col()] = r.pos;
@@ -160,6 +174,27 @@ public class RobotEscapeCoordinator implements Robots {
 			}
 		}
 		return null;
+	}
+
+	private int[][] distancesFromExit() {
+		int[][] dist = new int[rows][cols];
+		for (int[] row : dist) {
+			Arrays.fill(row, -1);
+		}
+		ArrayDeque<Position> queue = new ArrayDeque<>();
+		dist[exit.row()][exit.col()] = 0;
+		queue.add(exit);
+		while (!queue.isEmpty()) {
+			Position u = queue.poll();
+			for (Direction d : Direction.values()) {
+				Position v = neighbor(u, d);
+				if (v != null && dist[v.row()][v.col()] == -1 && map[v.row()][v.col()] == FREE) {
+					dist[v.row()][v.col()] = dist[u.row()][u.col()] + 1;
+					queue.add(v);
+				}
+			}
+		}
+		return dist;
 	}
 
 	private Position neighbor(Position p, Direction d) {
