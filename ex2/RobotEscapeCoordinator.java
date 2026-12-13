@@ -1,3 +1,4 @@
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -129,12 +130,33 @@ public class RobotEscapeCoordinator implements Robots {
 		}
 	}
 
-	// TODO BFS
+
 	private Position chooseMove(RobotState r) {
-		for (Direction d : Direction.values()) {
-			Position p = neighbor(r.pos, d);
-			if (p != null && map[p.row()][p.col()] != WALL && owner[p.row()][p.col()] == -1) {
-				return p;
+		Position[][] parent = new Position[rows][cols];   
+		ArrayDeque<Position> queue = new ArrayDeque<>();
+		parent[r.pos.row()][r.pos.col()] = r.pos;
+		queue.add(r.pos);
+
+		while (!queue.isEmpty()) {
+			Position u = queue.poll();
+			for (Direction d : Direction.values()) {
+				Position v = neighbor(u, d);
+				
+				if (v == null || parent[v.row()][v.col()] != null || owner[v.row()][v.col()] != -1) {
+					continue;
+				}
+				parent[v.row()][v.col()] = u;
+				if (map[v.row()][v.col()] == UNKNOWN) {
+					
+					Position step = v;
+					while (!parent[step.row()][step.col()].equals(r.pos)) {
+						step = parent[step.row()][step.col()];
+					}
+					return step;
+				}
+				if (map[v.row()][v.col()] == FREE) {
+					queue.add(v);
+				}
 			}
 		}
 		return null;
