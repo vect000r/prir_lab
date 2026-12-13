@@ -69,7 +69,7 @@ public class RobotEscapeCoordinator implements Robots {
 			robots[i] = new RobotState(i, controllers.get(i), start);
 			map[start.row()][start.col()] = FREE;
 			owner[start.row()][start.col()] = i;
-			// TODO 
+			controllers.get(i).setListener(new Listener(robots[i]));
 		}
 
 		List<Thread> threads = new ArrayList<>();
@@ -93,6 +93,108 @@ public class RobotEscapeCoordinator implements Robots {
 	}
 
 	private void drive(RobotState r) {
-		// TODO 
+		while (true) {
+			Direction dir;
+			synchronized (lock) {
+				Position next = chooseMove(r);
+				while (next == null) {
+					await();
+					next = chooseMove(r);
+				}
+				owner[next.row()][next.col()] = r.id;   
+				r.target = next;
+				r.result = null;
+				dir = direction(r.pos, next);
+			}
+
+			r.ctrl.moveRobot(dir);                      
+
+			synchronized (lock) {
+				while (r.result == null) {
+					await();
+				}
+				if (r.result == MoveResult.EXIT_FOUND) {
+					return;                             
+				}
+			}
+		}
+	}
+
+
+	private void await() {
+		try {
+			lock.wait();
+		} catch (InterruptedException e) {
+
+		}
+	}
+
+	// TODO BFS
+	private Position chooseMove(RobotState r) {
+		for (Direction d : Direction.values()) {
+			Position p = neighbor(r.pos, d);
+			if (p != null && map[p.row()][p.col()] != WALL && owner[p.row()][p.col()] == -1) {
+				return p;
+			}
+		}
+		return null;
+	}
+
+	private Position neighbor(Position p, Direction d) {
+		int row = p.row();
+		int col = p.col();
+		switch (d) {
+			case UP -> row--;
+			case DOWN -> row++;
+			case LEFT -> col--;
+			case RIGHT -> col++;
+		}
+		if (row < 0 || row >= rows || col < 0 || col >= cols) {
+			return null;
+		}
+		return new Position(row, col);
+	}
+
+	private Direction direction(Position from, Position to) {
+		if (to.row() < from.row()) return Direction.UP;
+		if (to.row() > from.row()) return Direction.DOWN;
+		if (to.col() < from.col()) return Direction.LEFT;
+		return Direction.RIGHT;
+	}
+
+	private class Listener implements RobotControllerListener {
+		private final RobotState r;
+
+		Listener(RobotState r) {
+			this.r = r;
+		}
+
+		@Override
+		public void moveDone(Position newPosition, MoveResult result) {
+			synchronized (lock) {
+				Position t = r.target;
+				switch (result) {
+					case SUCCESS -> {
+						map[t.row()][t.col()] = FREE;
+						owner[r.pos.row()][r.pos.col()] = -1;
+						r.pos = t;
+					}
+					case FAILURE -> {
+						map[t.row()][t.col()] = WALL;
+						owner[t.row()][t.col()] = -1;
+					}
+					case EXIT_FOUND -> {
+						map[t.row()][t.col()] = EXIT;
+						exit = t;
+						owner[t.row()][t.col()] = -1;
+						owner[r.pos.row()][r.pos.col()] = -1;
+						r.pos = null;
+					}
+				}
+				r.target = null;
+				r.result = result;
+				lock.notifyAll();
+			}
+		}
 	}
 }
